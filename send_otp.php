@@ -47,6 +47,7 @@ if ($applicationId === "" || $password === "") {
   exit;
 }
 
+// Optional (still ok to hardcode, but env is cleaner)
 $appHash = getenv("BDAPPS_APP_HASH") ?: "App Name";
 $appCode = getenv("BDAPPS_APP_CODE") ?: "https://play.google.com/store/apps/details?id=lk.dialog.megarunlor";
 
@@ -67,7 +68,6 @@ $requestJson = json_encode($requestData);
 
 $url = "https://developer.bdapps.com/subscription/otp/request";
 $ch = curl_init($url);
-
 curl_setopt($ch, CURLOPT_POST, true);
 curl_setopt($ch, CURLOPT_POSTFIELDS, $requestJson);
 curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
@@ -79,7 +79,6 @@ curl_setopt($ch, CURLOPT_HTTPHEADER, [
 ]);
 
 $responseJson = curl_exec($ch);
-
 if ($responseJson === false) {
   http_response_code(502);
   echo json_encode(["ok" => false, "error" => curl_error($ch)]);
@@ -95,9 +94,25 @@ if (!is_array($response)) {
   exit;
 }
 
+$referenceNo = $response["referenceNo"] ?? null;
+$statusCode = $response["statusCode"] ?? null;
+$statusDetail = $response["statusDetail"] ?? null;
+
+// ✅ If no referenceNo, treat as failure (auth failure etc.)
+if (!$referenceNo) {
+  http_response_code(400);
+  echo json_encode([
+    "ok" => false,
+    "referenceNo" => null,
+    "statusCode" => $statusCode,
+    "statusDetail" => $statusDetail,
+  ]);
+  exit;
+}
+
 echo json_encode([
   "ok" => true,
-  "referenceNo" => $response["referenceNo"] ?? null,
-  "statusCode" => $response["statusCode"] ?? null,
-  "statusDetail" => $response["statusDetail"] ?? null,
+  "referenceNo" => $referenceNo,
+  "statusCode" => $statusCode,
+  "statusDetail" => $statusDetail,
 ]);
